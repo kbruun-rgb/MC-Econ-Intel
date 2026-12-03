@@ -3,7 +3,7 @@ from flask_login import login_user, logout_user, login_required
 from werkzeug.security import check_password_hash
 
 from app import db
-from app.models import ActivityEvent, User
+from app.models import ActivityEvent, User, is_deactivated
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -14,7 +14,7 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         user = User.query.filter_by(email=email).first()
-        if user and check_password_hash(user.password_hash, password):
+        if user and not is_deactivated(user.id) and check_password_hash(user.password_hash, password):
             login_user(user)
             db.session.add(ActivityEvent(user_id=user.id, event_type="login"))
             db.session.commit()

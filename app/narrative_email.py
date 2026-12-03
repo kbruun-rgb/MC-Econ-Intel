@@ -19,7 +19,7 @@ from itsdangerous import BadSignature, URLSafeSerializer
 from markupsafe import Markup, escape
 
 from app import db
-from app.models import ActivityEvent, EmailOptOut, NarrativeEmailSend, User
+from app.models import ActivityEvent, EmailOptOut, NarrativeEmailSend, User, is_deactivated
 from app.library_scan import find_theme
 from app.narrative import related_dashboard_link, render_paragraphs, topic_label
 from config import EMAIL_EXCLUDE_ADDRESSES, EMAIL_EXCLUDE_SUFFIXES, EMAIL_FOOTER_ADDRESS, SITE_BASE_URL
@@ -65,6 +65,8 @@ def excluded_reason(user):
     email = user.email.lower()
     if email.endswith(tuple(EMAIL_EXCLUDE_SUFFIXES)) or email in EMAIL_EXCLUDE_ADDRESSES:
         return "excluded address"
+    if is_deactivated(user.id):
+        return "deactivated"
     if not is_subscribed(user):
         return "unsubscribed"
     return None

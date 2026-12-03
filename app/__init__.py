@@ -34,11 +34,15 @@ def create_app():
     db.init_app(app)
     login_manager.init_app(app)
 
-    from app.models import ActivityEvent, User
+    from app.models import ActivityEvent, User, is_deactivated
 
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(User, int(user_id))
+        # A deactivated account has no valid session, even one already open.
+        user = db.session.get(User, int(user_id))
+        if user is None or is_deactivated(user.id):
+            return None
+        return user
 
     from app.auth import auth_bp
     from app.main import main_bp
@@ -136,7 +140,7 @@ def create_app():
             token = request.args.get("token")
             if token and request.blueprint in TOKEN_ELIGIBLE_BLUEPRINTS:
                 token_user = User.query.filter_by(api_token=token).first()
-                if token_user and token_user.api_token_is_valid():
+                if token_user and not is_deactivated(token_user.id) and token_user.api_token_is_valid():
                     login_user(token_user)
                     token_user.record_api_token_use(request.remote_addr)
                     db.session.commit()

@@ -260,3 +260,23 @@ class NarrativeEmailSend(db.Model):
     subject = db.Column(db.String(255), nullable=False)
 
     snippet = db.relationship("NarrativeSnippet")
+
+
+class UserDeactivation(db.Model):
+    """A row here means the account is inactive: no login, no existing
+    session, no API token, and no emails. The user and all their activity
+    history stay exactly as they were, so reactivating is just deleting the
+    row (see deactivate_user.py). Kept as its own table because
+    db.create_all() never alters an existing table.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+    note = db.Column(db.String(255), nullable=True)
+
+    user = db.relationship("User")
+
+
+def is_deactivated(user_id):
+    return UserDeactivation.query.filter_by(user_id=user_id).first() is not None
